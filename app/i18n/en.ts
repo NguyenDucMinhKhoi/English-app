@@ -7,6 +7,12 @@ const en = {
     back: "Back",
     logOut: "Log Out",
   },
+  home: {
+    tagline: "Study a little every day.", // 👈 thêm dòng này
+  },
+  lessonList: {
+    title: "Lessons",
+  },
   welcomeScreen: {
     postscript:
       "psst  — This probably isn't what your app looks like. (Unless your designer handed you these screens, and in that case, ship it!)",
@@ -50,7 +56,7 @@ const en = {
     podcastListTab: "Podcast",
   },
   demoCommunityScreen: {
-    title: "Connect with the community",
+    title: "Hello World",
     tagLine:
       "Plug in to Infinite Red's community of React Native engineers and level up your app development with us!",
     joinUsOnSlackTitle: "Join us on Slack",

@@ -1,44 +1,47 @@
 /**
- * The app navigator (formerly "AppNavigator" and "MainNavigator") is used for the primary
- * navigation flows of your app.
- * Generally speaking, it will contain an auth flow (registration, login, forgot password)
- * and a "main" flow which the user will use once logged in.
+ * AppNavigator: Auth flow + Main flow
  */
+// external
 import { ComponentProps } from "react"
 import { NavigationContainer, NavigatorScreenParams } from "@react-navigation/native"
 import { createNativeStackNavigator, NativeStackScreenProps } from "@react-navigation/native-stack"
 
+// internal
 import Config from "@/config"
 import { useAuth } from "@/context/AuthContext"
+import { CongratsScreen } from "@/screens/CongratsScreen"
 import { ErrorBoundary } from "@/screens/ErrorScreen/ErrorBoundary"
+import { ImportCourseScreen } from "@/screens/ImportCourseScreen"
+import { LessonListScreen } from "@/screens/LessonListScreen"
+import { LessonScreen } from "@/screens/LessonScreen"
 import { LoginScreen } from "@/screens/LoginScreen"
 import { WelcomeScreen } from "@/screens/WelcomeScreen"
 import { useAppTheme } from "@/theme/context"
 
-import { DemoNavigator, DemoTabParamList } from "./DemoNavigator"
+// main tab + types
+import { MainTabNavigator } from "./MainTabNavigator"
+// eslint-disable-next-line import/order
+import type { MainTabParamList } from "./MainTabNavigator"
+
+// cuối cùng: navigation utilities
 import { navigationRef, useBackButtonHandler } from "./navigationUtilities"
 
-/**
- * This type allows TypeScript to know what routes are defined in this navigator
- * as well as what properties (if any) they might take when navigating to them.
- *
- * For more information, see this documentation:
- *   https://reactnavigation.org/docs/params/
- *   https://reactnavigation.org/docs/typescript#type-checking-the-navigator
- *   https://reactnavigation.org/docs/typescript/#organizing-types
- */
+// (Tuỳ chọn) nếu muốn giữ demo để debug thì import, còn không thì xoá import đi
+// import { DemoNavigator, DemoTabParamList } from "./DemoNavigator"
+
+/** ----- Route params ----- */
 export type AppStackParamList = {
-  Welcome: undefined
   Login: undefined
-  Demo: NavigatorScreenParams<DemoTabParamList>
-  // 🔥 Your screens go here
+  Welcome: undefined
+  Main: NavigatorScreenParams<MainTabParamList>
+  LessonList: { courseId?: string } | undefined
+  Lesson: { lessonId: string; courseId?: string }
+  Congrats: { xp: number; courseId: string; lessonId?: string }
+  ImportCourse: undefined
+  // Demo?: NavigatorScreenParams<DemoTabParamList> // (tuỳ chọn) giữ lại nếu cần
   // IGNITE_GENERATOR_ANCHOR_APP_STACK_PARAM_LIST
 }
 
-/**
- * This is a list of all the route names that will exit the app if the back button
- * is pressed while in that screen. Only affects Android.
- */
 const exitRoutes = Config.exitRoutes
 
 export type AppStackScreenProps<T extends keyof AppStackParamList> = NativeStackScreenProps<
@@ -46,12 +49,10 @@ export type AppStackScreenProps<T extends keyof AppStackParamList> = NativeStack
   T
 >
 
-// Documentation: https://reactnavigation.org/docs/stack-navigator/
 const Stack = createNativeStackNavigator<AppStackParamList>()
 
 const AppStack = () => {
   const { isAuthenticated } = useAuth()
-
   const {
     theme: { colors },
   } = useAppTheme()
@@ -61,17 +62,29 @@ const AppStack = () => {
       screenOptions={{
         headerShown: false,
         navigationBarColor: colors.background,
-        contentStyle: {
-          backgroundColor: colors.background,
-        },
+        contentStyle: { backgroundColor: colors.background },
       }}
       initialRouteName={isAuthenticated ? "Welcome" : "Login"}
     >
       {isAuthenticated ? (
         <>
+          {/* Onboarding / chào mừng */}
           <Stack.Screen name="Welcome" component={WelcomeScreen} />
 
+          {/* Flow chính: Home/Profile (bottom tabs) */}
+          <Stack.Screen name="Main" component={MainTabNavigator} />
+
+          {/* Lesson flow (đi từ Home → LessonList → Lesson) */}
+          <Stack.Screen name="LessonList" component={LessonListScreen} />
+          <Stack.Screen name="Lesson" component={LessonScreen} />
+
+          <Stack.Screen name="Congrats" component={CongratsScreen} />
+
+          <Stack.Screen name="ImportCourse" component={ImportCourseScreen} />
+
+          {/* (Tuỳ chọn) Giữ demo để debug:
           <Stack.Screen name="Demo" component={DemoNavigator} />
+          */}
         </>
       ) : (
         <>
@@ -79,7 +92,6 @@ const AppStack = () => {
         </>
       )}
 
-      {/** 🔥 Your screens go here */}
       {/* IGNITE_GENERATOR_ANCHOR_APP_STACK_SCREENS */}
     </Stack.Navigator>
   )
@@ -90,7 +102,6 @@ export interface NavigationProps
 
 export const AppNavigator = (props: NavigationProps) => {
   const { navigationTheme } = useAppTheme()
-
   useBackButtonHandler((routeName) => exitRoutes.includes(routeName))
 
   return (

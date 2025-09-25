@@ -9,6 +9,7 @@ import { Text } from "@/components/Text"
 import { TextField, type TextFieldAccessoryProps } from "@/components/TextField"
 import { useAuth } from "@/context/AuthContext"
 import type { AppStackScreenProps } from "@/navigators/AppNavigator"
+import { resetRoot } from "@/navigators/navigationUtilities"
 import { useAppTheme } from "@/theme/context"
 import type { ThemedStyle } from "@/theme/types"
 
@@ -21,7 +22,9 @@ export const LoginScreen: FC<LoginScreenProps> = () => {
   const [isAuthPasswordHidden, setIsAuthPasswordHidden] = useState(true)
   const [isSubmitted, setIsSubmitted] = useState(false)
   const [attemptsCount, setAttemptsCount] = useState(0)
-  const { authEmail, setAuthEmail, setAuthToken, validationError } = useAuth()
+
+  // ✅ dùng login() thay cho setAuthToken thủ công
+  const { authEmail, setAuthEmail, login, validationError } = useAuth()
 
   const {
     themed,
@@ -29,28 +32,34 @@ export const LoginScreen: FC<LoginScreenProps> = () => {
   } = useAppTheme()
 
   useEffect(() => {
-    // Here is where you could fetch credentials from keychain or storage
-    // and pre-fill the form fields.
+    // Prefill demo (giữ giống Ignite)
     setAuthEmail("ignite@infinite.red")
     setAuthPassword("ign1teIsAwes0m3")
   }, [setAuthEmail])
 
   const error = isSubmitted ? validationError : ""
 
-  function login() {
+  async function onLogin() {
     setIsSubmitted(true)
-    setAttemptsCount(attemptsCount + 1)
+    setAttemptsCount((c) => c + 1)
 
     if (validationError) return
 
-    // Make a request to your server to get an authentication token.
-    // If successful, reset the fields and set the token.
+    // mock “request”
+    await Promise.resolve()
+
+    // ✅ gọi context login (lưu email/token)
+    login(authEmail ?? "", /* token? */ undefined)
+
+    // reset form nhẹ nhàng (không xóa email để user thấy đã dùng email nào)
     setIsSubmitted(false)
     setAuthPassword("")
-    setAuthEmail("")
 
-    // We'll mock this with a fake token.
-    setAuthToken(String(Date.now()))
+    // ✅ vào Main Tabs
+    resetRoot({
+      index: 0,
+      routes: [{ name: "Main" as never }],
+    })
   }
 
   const PasswordRightAccessory: ComponentType<TextFieldAccessoryProps> = useMemo(
@@ -68,6 +77,8 @@ export const LoginScreen: FC<LoginScreenProps> = () => {
       },
     [isAuthPasswordHidden, colors.palette.neutral800],
   )
+
+  const isDisabled = Boolean(isSubmitted && validationError)
 
   return (
     <Screen
@@ -107,7 +118,7 @@ export const LoginScreen: FC<LoginScreenProps> = () => {
         secureTextEntry={isAuthPasswordHidden}
         labelTx="loginScreen:passwordFieldLabel"
         placeholderTx="loginScreen:passwordFieldPlaceholder"
-        onSubmitEditing={login}
+        onSubmitEditing={onLogin}
         RightAccessory={PasswordRightAccessory}
       />
 
@@ -116,11 +127,14 @@ export const LoginScreen: FC<LoginScreenProps> = () => {
         tx="loginScreen:tapToLogIn"
         style={themed($tapButton)}
         preset="reversed"
-        onPress={login}
+        onPress={onLogin}
+        disabled={isDisabled}
       />
     </Screen>
   )
 }
+
+/** ============== styles (ThemedStyle) ============== */
 
 const $screenContentContainer: ThemedStyle<ViewStyle> = ({ spacing }) => ({
   paddingVertical: spacing.xxl,

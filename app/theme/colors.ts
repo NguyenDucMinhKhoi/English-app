@@ -22,6 +22,9 @@ const palette = {
   secondary400: "#626894",
   secondary500: "#41476E",
 
+  success100: "#C8F7C5",
+  success500: "#2E7D32",
+
   accent100: "#FFEED4",
   accent200: "#FFE1B2",
   accent300: "#FDD495",
@@ -82,4 +85,8 @@ export const colors = {
    * Error Background.
    */
   errorBackground: palette.angry100,
+
+  success: palette.success500,
+
+  successBackground: palette.success100,
 } as const
